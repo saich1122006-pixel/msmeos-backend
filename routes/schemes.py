@@ -7,6 +7,7 @@ from flask import Blueprint, request, jsonify, current_app
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from bson import ObjectId
 from models.scheme import SCHEMES, match_schemes
+from models.sector import SECTOR_DATA
 
 schemes_bp = Blueprint("schemes", __name__)
 
@@ -17,7 +18,7 @@ def get_db():
 
 # ═══════════════ MATCH SCHEMES (Smart Finder) ═══════════════
 @schemes_bp.route("/match", methods=["POST"])
-@jwt_required()
+@jwt_required(optional=True)
 def find_matching_schemes():
     """
     Match schemes based on user profile answers.
@@ -36,17 +37,21 @@ def find_matching_schemes():
     if not industry or not stage:
         return jsonify({"error": "Industry and stage are required"}), 400
 
-    # Save answers to user profile
-    db["users"].update_one(
-        {"_id": ObjectId(user_id)},
-        {"$set": {
-            "profile.industry": industry,
-            "profile.stage": stage,
-            "profile.funding": funding,
-            "profile.state": state,
-            "engagement.hasUsedFinder": True
-        }}
-    )
+    # Save answers to user profile only if logged in
+    if user_id:
+        try:
+            db["users"].update_one(
+                {"_id": ObjectId(user_id)},
+                {"$set": {
+                    "profile.industry": industry,
+                    "profile.stage": stage,
+                    "profile.funding": funding,
+                    "profile.state": state,
+                    "engagement.hasUsedFinder": True
+                }}
+            )
+        except Exception as e:
+            print(f"Failed to update user profile: {e}")
 
     # Run matching engine
     results = match_schemes(industry, stage, funding, state)
@@ -73,13 +78,21 @@ def get_all_schemes():
     """Get all available schemes (no auth required for browsing)."""
     schemes_list = []
     for scheme_id, scheme in SCHEMES.items():
-        schemes_list.append({
+        clean_scheme = {
             k: v for k, v in scheme.items()
             if k not in ["eligibleIndustries", "eligibleStages",
                          "eligibleFunding", "eligibleStates", "baseScore"]
-        })
+        }
+        clean_scheme["id"] = scheme_id
+        schemes_list.append(clean_scheme)
 
     return jsonify({"schemes": schemes_list, "total": len(schemes_list)}), 200
+
+# ═══════════════ GET SECTOR DATA ═══════════════
+@schemes_bp.route("/sectors", methods=["GET"])
+def get_all_sectors():
+    """Get all sector details and guidance."""
+    return jsonify({"sectors": SECTOR_DATA}), 200
 
 
 # ═══════════════ GET SCHEME BY ID ═══════════════

@@ -65,14 +65,10 @@ def register():
     )
     refresh_token = create_refresh_token(identity=user_id)
 
+    user_created = users.find_one({"_id": ObjectId(user_id)})
     return jsonify({
         "message": "Account created successfully!",
-        "user": {
-            "id": user_id,
-            "name": name,
-            "email": email,
-            "businessType": business_type
-        },
+        "user": user_response(user_created),
         "accessToken": access_token,
         "refreshToken": refresh_token
     }), 201
@@ -115,13 +111,7 @@ def login():
 
     return jsonify({
         "message": f"Welcome back, {user['name']}!",
-        "user": {
-            "id": user_id,
-            "name": user["name"],
-            "email": user["email"],
-            "businessType": user.get("businessType", ""),
-            "photoURL": user.get("photoURL", "")
-        },
+        "user": user_response(user),
         "accessToken": access_token,
         "refreshToken": refresh_token
     }), 200
@@ -177,14 +167,10 @@ def google_auth():
     )
     refresh_token = create_refresh_token(identity=user_id)
 
+    user_updated = users.find_one({"_id": ObjectId(user_id)})
     return jsonify({
         "message": f"Welcome, {name}!",
-        "user": {
-            "id": user_id,
-            "name": name,
-            "email": email,
-            "photoURL": photo_url
-        },
+        "user": user_response(user_updated),
         "accessToken": access_token,
         "refreshToken": refresh_token
     }), 200

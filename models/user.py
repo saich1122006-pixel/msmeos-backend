@@ -22,6 +22,8 @@ def user_schema(name, email, password_hash, business_type="", phone=""):
         },
         # Udyam registration status
         "udyamRegistered": False,
+        "udyamNumber": "",
+        "udyamPhone": "",
         # Documents tracking
         "documents": {
             "aadhaar": None,

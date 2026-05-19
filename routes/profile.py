@@ -100,19 +100,40 @@ def update_business_profile():
 @profile_bp.route("/udyam", methods=["PUT"])
 @jwt_required()
 def update_udyam_status():
-    """Update Udyam registration status (true/false)."""
+    """Update Udyam registration status and credentials."""
+    import re
     user_id = get_jwt_identity()
     data = request.get_json()
     db = get_db()
 
     has_udyam = data.get("udyamRegistered", False)
+    udyam_number = data.get("udyamNumber", "").strip().upper()
+    udyam_phone = data.get("udyamPhone", "").strip()
+
+    if has_udyam:
+        if not udyam_number:
+            return jsonify({"error": "Udyam Registration Number is required"}), 400
+        
+        # Format: UDYAM-XX-00-0000000 (e.g., UDYAM-TS-02-0012345)
+        pattern = r"^UDYAM-[A-Z]{2}-\d{2}-\d{7}$"
+        if not re.match(pattern, udyam_number):
+            return jsonify({"error": "Invalid Udyam Number format. Should be UDYAM-XX-00-0000000"}), 400
+
+        if not udyam_phone or not re.match(r"^\d{10}$", udyam_phone):
+            return jsonify({"error": "A valid 10-digit registered mobile number is required"}), 400
 
     db["users"].update_one(
         {"_id": ObjectId(user_id)},
-        {"$set": {"udyamRegistered": has_udyam}}
+        {"$set": {
+            "udyamRegistered": has_udyam,
+            "udyamNumber": udyam_number if has_udyam else "",
+            "udyamPhone": udyam_phone if has_udyam else ""
+        }}
     )
 
     return jsonify({
-        "message": "Udyam status updated",
-        "udyamRegistered": has_udyam
+        "message": "Udyam credentials linked successfully" if has_udyam else "Udyam status updated",
+        "udyamRegistered": has_udyam,
+        "udyamNumber": udyam_number if has_udyam else "",
+        "udyamPhone": udyam_phone if has_udyam else ""
     }), 200

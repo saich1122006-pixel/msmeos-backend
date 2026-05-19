@@ -31,6 +31,7 @@ from routes.documents import documents_bp
 from routes.tracker import tracker_bp
 from routes.cibil import cibil_bp
 from routes.chatbot import chatbot_bp
+from routes.voicebot import voicebot_bp
 
 app.register_blueprint(auth_bp, url_prefix="/api/auth")
 app.register_blueprint(profile_bp, url_prefix="/api/profile")
@@ -39,6 +40,7 @@ app.register_blueprint(documents_bp, url_prefix="/api/documents")
 app.register_blueprint(tracker_bp, url_prefix="/api/tracker")
 app.register_blueprint(cibil_bp, url_prefix="/api/cibil")
 app.register_blueprint(chatbot_bp, url_prefix="/api/chatbot")
+app.register_blueprint(voicebot_bp, url_prefix="/api/voicebot")
 
 # ═══════════════ HEALTH CHECK ═══════════════
 @app.route("/")
